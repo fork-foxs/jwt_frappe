@@ -44,16 +44,12 @@ def cache_access_token(token: str, user: str, expires_in: int) -> None:
 
 def validate_cached_token() -> None:
 	"""Auth hook that resolves the current request's bearer token via Redis (with DB fallback)."""
-	session_user = getattr(frappe.session, "user", None)
-	if session_user not in (None, "", "Guest"):
-		return
-
 	token = _extract_token_from_request()
 	if not token:
 		return
 
-	# If a token is provided, we MUST use it and it MUST be valid.
-	# We prevent session resume via sid to ensure JWT is the sole authority.
+	# An explicit token must be validated even if a sid cookie already resumed
+	# another User's session. Otherwise owner APIs see the cookie's identity.
 	form_dict = frappe.local.form_dict
 	form_dict.pop("sid", None)
 
